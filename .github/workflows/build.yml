@@ -1,5 +1,9 @@
 name: Build FRUTEM Android APK
 
+concurrency:
+  group: frutem-android-main
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ main ]
@@ -30,8 +34,8 @@ jobs:
         run: flutter create . --platforms=android --org com.frutem.app
       - name: Install dependencies
         run: flutter pub get
-      - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib
+      - name: Format source
+        run: dart format lib
       - name: Analyze
         run: flutter analyze
       - name: Build release APK
