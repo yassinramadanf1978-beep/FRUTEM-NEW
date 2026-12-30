@@ -1,4 +1,5 @@
 name: Build FRUTEM Android APK
+# Retry build after GitHub Actions runner incident was resolved.
 
 concurrency:
   group: frutem-android-main
