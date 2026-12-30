@@ -8,6 +8,17 @@ workflows:
     scripts:
       - name: Generate Android platform files
         script: flutter create . --platforms=android --org com.frutem.app
+      - name: Generate FRUTEM launcher icon
+        script: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+            set -- $spec
+            mkdir -p android/app/src/main/res/mipmap-$1
+            rsvg-convert -w $2 -h $2 assets/images/frutem_logo.svg > /tmp/frutem-icon.png
+            cp /tmp/frutem-icon.png android/app/src/main/res/mipmap-$1/ic_launcher.png
+            cp /tmp/frutem-icon.png android/app/src/main/res/mipmap-$1/ic_launcher_round.png
+          done
       - name: Install Flutter dependencies
         script: flutter pub get
       - name: Build release APK
