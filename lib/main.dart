@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const forest = Color(0xFF073D29);
 const deepForest = Color(0xFF062D20);
@@ -103,6 +104,23 @@ class HomeContent extends StatelessWidget {
     ),
     const SizedBox(height: 20),
     _ActionCard(title: 'اطلب شاحنة لجمع نواة التمر', subtitle: 'سجّل الكمية وموقع الاستلام', icon: Icons.local_shipping_outlined, primary: true, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RequestFormPage()))),
+    const SizedBox(height: 12),
+    Card(
+      elevation: 0,
+      color: const Color(0xFFE6EEDC),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: const Icon(Icons.whatsapp, color: Color(0xFF168A52), size: 32),
+        title: const Text('تواصل معنا عبر واتساب', style: TextStyle(color: ink, fontWeight: FontWeight.bold)),
+        subtitle: const Text('+966 59 307 6749', textDirection: TextDirection.ltr, textAlign: TextAlign.right),
+        trailing: const Icon(Icons.open_in_new, color: forest),
+        onTap: () async {
+          final uri = Uri.parse('https://wa.me/966593076749');
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        },
+      ),
+    ),
     const SizedBox(height: 12),
     _ActionCard(title: 'تابع طلباتك', subtitle: 'اعرض الطلبات المحفوظة على هذا الجهاز', icon: Icons.manage_search_rounded, onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TrackPage()))),
     const SizedBox(height: 22),
