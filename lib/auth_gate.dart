@@ -123,13 +123,16 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _googleLogin() async {
     await _runLogin(() async {
-      await GoogleSignIn.instance.initialize();
+      _googleInitialization ??= GoogleSignIn.instance.initialize();
+      await _googleInitialization;
       final account = await GoogleSignIn.instance.authenticate();
       final auth = account.authentication;
       final credential = GoogleAuthProvider.credential(idToken: auth.idToken);
       return FirebaseAuth.instance.signInWithCredential(credential);
     });
   }
+
+  static Future<void>? _googleInitialization;
 
   Future<void> _appleLogin() async {
     await _runLogin(() => FirebaseAuth.instance.signInWithProvider(AppleAuthProvider()));
