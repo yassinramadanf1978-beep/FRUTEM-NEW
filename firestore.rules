@@ -8,6 +8,13 @@ service cloud.firestore {
         '9OFqXwvUm8MInxstCKqgCKYzOu22'
       ];
     }
+    function isApproved() {
+      return isAdmin() ||
+        (signedIn()
+          && request.auth.token.email != null
+          && exists(/databases/$(database)/documents/approved_users/$(request.auth.token.email))
+          && get(/databases/$(database)/documents/approved_users/$(request.auth.token.email)).data.active == true);
+    }
 
     match /approved_users/{email} {
       allow get: if isAdmin() ||
@@ -21,7 +28,7 @@ service cloud.firestore {
     }
 
     match /requests/{requestId} {
-      allow create: if signedIn()
+      allow create: if isApproved()
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.keys().hasOnly(['ownerUid','name','phone','type','quantity','city','address','notes','createdAt','status'])
         && request.resource.data.name is string
@@ -30,7 +37,7 @@ service cloud.firestore {
         && request.resource.data.city is string
         && request.resource.data.address is string
         && request.resource.data.status == 'قيد المراجعة';
-      allow read: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow read: if isAdmin() || (isApproved() && resource.data.ownerUid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
   }
