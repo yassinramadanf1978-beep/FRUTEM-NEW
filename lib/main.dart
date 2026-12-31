@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'auth_gate.dart';
+import 'admin_dashboard.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'firebase_options.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -41,7 +45,7 @@ class FrutemApp extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
       ),
     ),
-    home: const HomePage(),
+    home: const AuthGate(),
   );
 }
 
@@ -62,7 +66,8 @@ class LocalRequests {
 }
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final bool isAdmin;
+  const HomePage({super.key, this.isAdmin = false});
   @override State<HomePage> createState() => _HomePageState();
 }
 class _HomePageState extends State<HomePage> {
@@ -73,7 +78,7 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('FRUTEM', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.5)),
-        actions: [IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'FRUTEM', applicationVersion: '1.0.0', children: const [Text('تطبيق مبادرة جمع نواة التمر.')]), icon: const Icon(Icons.info_outline))],
+        actions: [if (widget.isAdmin) IconButton(tooltip: 'لوحة الإدارة', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminDashboard())), icon: const Icon(Icons.admin_panel_settings_outlined)), IconButton(tooltip: 'تسجيل الخروج', onPressed: () async => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout)), IconButton(onPressed: () => showAboutDialog(context: context, applicationName: 'FRUTEM', applicationVersion: '1.0.0', children: const [Text('تطبيق مبادرة جمع نواة التمر.')]), icon: const Icon(Icons.info_outline))],
       ),
       body: SafeArea(child: pages[tab]),
       bottomNavigationBar: NavigationBar(
@@ -180,20 +185,33 @@ class _RequestFormPageState extends State<RequestFormPage> {
   @override void dispose() { name.dispose(); phone.dispose(); quantity.dispose(); city.dispose(); address.dispose(); notes.dispose(); super.dispose(); }
   Future<void> save() async {
     if (!form.currentState!.validate()) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('سجّل الدخول أولاً لإرسال الطلب.')));
+      return;
+    }
     setState(() => saving = true);
-    final row = {
-      'id': DateTime.now().millisecondsSinceEpoch.toString(),
-      'name': name.text.trim(), 'phone': phone.text.trim(), 'type': type,
-      'quantity': quantity.text.trim(), 'city': city.text.trim(), 'address': address.text.trim(),
-      'notes': notes.text.trim(), 'created': DateTime.now().toIso8601String(),
-      'status': 'محفوظ على الجهاز',
-    };
-    await LocalRequests.add(row);
-    if (!mounted) return;
-    setState(() => saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الطلب على هذا الجهاز. لم يتم إرساله للاستلام.')));
-    form.currentState!.reset();
-    name.clear(); phone.clear(); quantity.clear(); city.clear(); address.clear(); notes.clear();
+    try {
+      await FirebaseFirestore.instance.collection('requests').add({
+        'ownerUid': user.uid, 'name': name.text.trim(), 'phone': phone.text.trim(),
+        'type': type, 'quantity': quantity.text.trim(), 'city': city.text.trim(),
+        'address': address.text.trim(), 'notes': notes.text.trim(),
+        'createdAt': FieldValue.serverTimestamp(), 'status': 'قيد المراجعة',
+      });
+      if (!mounted) return;
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم إرسال طلبك بنجاح.')));
+      form.currentState!.reset();
+      name.clear(); phone.clear(); quantity.clear(); city.clear(); address.clear(); notes.clear();
+    } on FirebaseException catch (e) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر إرسال الطلب: ${e.message ?? e.code}')));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('حدث خطأ أثناء إرسال الطلب. حاول مرة أخرى.')));
+    }
   }
   @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
@@ -212,9 +230,9 @@ class _RequestFormPageState extends State<RequestFormPage> {
       const SizedBox(height: 18), SizedBox(width: double.infinity, child: FilledButton.icon(
         style: FilledButton.styleFrom(backgroundColor: forest, padding: const EdgeInsets.symmetric(vertical: 15)),
         onPressed: saving ? null : save, icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
-        label: const Text('حفظ الطلب على الجهاز'),
+        label: const Text('إرسال طلب الاستلام'),
       )),
-      const SizedBox(height: 10), const Text('تنبيه: حفظ الطلب هنا لا يعني إرسال شاحنة أو تسجيل طلب لدى المبادرة.', textAlign: TextAlign.center, style: TextStyle(color: Colors.brown, fontSize: 12, height: 1.6)),
+      const SizedBox(height: 10), const Text('سيتم إرسال بيانات الطلب إلى فريق المبادرة لمراجعته والتواصل معك.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.6)),
     ])),
   ]);
   String? required(String? v) => v == null || v.trim().isEmpty ? 'هذا الحقل مطلوب' : null;
@@ -226,21 +244,35 @@ class TrackPage extends StatefulWidget {
   @override State<TrackPage> createState() => _TrackPageState();
 }
 class _TrackPageState extends State<TrackPage> {
-  List<Map<String, dynamic>> rows = []; bool loading = true;
-  @override void initState() { super.initState(); load(); }
-  Future<void> load() async { final result = await LocalRequests.all(); if (mounted) setState(() { rows = result; loading = false; }); }
   @override
-  Widget build(BuildContext context) => loading ? const Center(child: CircularProgressIndicator()) : rows.isEmpty
-    ? const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('لا توجد طلبات محفوظة على هذا الجهاز حتى الآن.', textAlign: TextAlign.center)))
-    : RefreshIndicator(onRefresh: load, child: ListView(padding: const EdgeInsets.all(18), children: [
-      const Text('الطلبات المحفوظة', style: TextStyle(fontSize: 22, color: ink, fontWeight: FontWeight.bold)),
-      const SizedBox(height: 12),
-      ...rows.map((r) => Card(color: Colors.white, margin: const EdgeInsets.only(bottom: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [const Icon(Icons.inventory_2_outlined, color: forest), const SizedBox(width: 8), Expanded(child: Text('طلب رقم ${r['id']}', style: const TextStyle(fontWeight: FontWeight.bold, color: forest)))]),
-        const SizedBox(height: 8), Text('الاسم: ${r['name']}'), Text('الكمية: ${r['quantity']} كجم'), Text('المدينة: ${r['city']}'), Text('العنوان: ${r['address']}'),
-        const SizedBox(height: 8), const Text('الحالة: محفوظ على الجهاز فقط', style: TextStyle(color: Colors.brown, fontWeight: FontWeight.w600)),
-      ])))),
-    ]));
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return const Center(child: Text('سجّل الدخول لعرض طلباتك.'));
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('requests').where('ownerUid', isEqualTo: user.uid).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return const Center(child: Text('تعذر تحميل الطلبات حالياً.'));
+        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
+        final docs = snapshot.data?.docs.toList() ?? [];
+        docs.sort((x, y) {
+          final xTime=x.data()['createdAt']; final yTime=y.data()['createdAt'];
+          if(xTime is Timestamp && yTime is Timestamp) return yTime.compareTo(xTime);
+          return 0;
+        });
+        if(docs.isEmpty) return const Center(child: Padding(padding: EdgeInsets.all(24), child: Text('لا توجد طلبات حتى الآن.', textAlign: TextAlign.center)));
+        return ListView(padding: const EdgeInsets.all(18), children: [
+          const Text('طلباتي', style: TextStyle(fontSize: 22, color: ink, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          ...docs.map((doc) { final r=doc.data(); return Card(color: Colors.white, margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('رقم الطلب: ${doc.id}', style: const TextStyle(fontWeight: FontWeight.bold, color: forest)),
+            const SizedBox(height: 8), Text('الكمية: ${r['quantity'] ?? '-'} كجم'),
+            Text('المدينة: ${r['city'] ?? '-'}'), Text('العنوان: ${r['address'] ?? '-'}'),
+            const SizedBox(height: 8), Text('الحالة: ${r['status'] ?? 'قيد المراجعة'}', style: const TextStyle(color: forest, fontWeight: FontWeight.w700)),
+          ]))); }),
+        ]);
+      },
+    );
+  }
 }
 
 class AboutPage extends StatelessWidget {
