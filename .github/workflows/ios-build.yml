@@ -1,0 +1,55 @@
+name: Build FRUTEM iOS (unsigned)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - "lib/**"
+      - "assets/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/ios-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    name: Compile iOS app without signing
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate iOS project files
+        run: flutter create . --platforms=ios --org com.frutem.app
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze app source
+        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
+
+      - name: Compile iOS app (no code signing)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned iOS app
+        run: |
+          cd build/ios/iphoneos
+          ditto -c -k --sequesterRsrc --keepParent Runner.app FRUTEM-iOS-unsigned.zip
+
+      - name: Upload unsigned iOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: FRUTEM-iOS-unsigned
+          path: build/ios/iphoneos/FRUTEM-iOS-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
