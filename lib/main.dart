@@ -140,7 +140,7 @@ class HomeContent extends StatelessWidget {
       SizedBox(width: 8), Expanded(child: _StepCard(number: '٣', title: 'نسّق الاستلام', icon: Icons.local_shipping_outlined)),
     ]),
     const SizedBox(height: 16),
-    const Text('ملاحظة: هذه النسخة تحفظ الطلبات على الجهاز فقط، ولا ترسلها إلى فريق الاستلام.', style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.6)),
+    const Text('يمكنك إرسال طلب الاستلام ومتابعة حالته من داخل التطبيق.', style: TextStyle(color: Colors.black54, fontSize: 12, height: 1.6)),
   ]);
 }
 
