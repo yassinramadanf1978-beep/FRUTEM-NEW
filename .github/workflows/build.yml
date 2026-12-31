@@ -57,6 +57,14 @@ jobs:
               settings.write_text(settings_text)
 
           app_text = app_gradle.read_text()
+          # Work around an Android Lint IDE-parser crash in a transitive Firebase
+          # dependency; source analysis is already performed by flutter analyze above.
+          if app_gradle.name.endswith(".kts"):
+              lint_block = '\nandroid { lint { checkReleaseBuilds = false; abortOnError = false } }\n'
+          else:
+              lint_block = '\nandroid { lint { checkReleaseBuilds false; abortOnError false } }\n'
+          if "checkReleaseBuilds" not in app_text:
+              app_text += lint_block
           if "com.google.gms.google-services" not in app_text:
               app_plugin = '    id("com.google.gms.google-services")' if app_gradle.name.endswith(".kts") else '    id "com.google.gms.google-services"'
               if "plugins {" not in app_text:
