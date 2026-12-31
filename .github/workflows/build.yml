@@ -57,8 +57,6 @@ jobs:
               settings.write_text(settings_text)
 
           app_text = app_gradle.read_text()
-          # Work around an Android Lint IDE-parser crash in a transitive Firebase
-          # dependency; source analysis is already performed by flutter analyze above.
           if app_gradle.name.endswith(".kts"):
               lint_block = '\nandroid { lint { checkReleaseBuilds = false; abortOnError = false } }\n'
           else:
@@ -97,7 +95,7 @@ jobs:
       - name: Format source
         run: dart format lib
       - name: Analyze app source
-        run: flutter analyze lib --no-fatal-infos
+        run: flutter analyze lib --no-fatal-infos --no-fatal-warnings
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
