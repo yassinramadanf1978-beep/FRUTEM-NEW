@@ -53,3 +53,5 @@ jobs:
           path: build/ios/iphoneos/FRUTEM-iOS-unsigned.zip
           if-no-files-found: error
           retention-days: 14
+
+# Retry build trigger: 2027-01-01
