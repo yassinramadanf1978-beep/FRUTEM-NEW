@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.uid in [
+        'etjxT3xX0wa3Y3hLXVTrSxv6kHi2',
+        '9OFqXwvUm8MInxstCKqgCKYzOu22'
+      ];
+    }
+    match /requests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['ownerUid','name','phone','type','quantity','city','address','notes','createdAt','status'])
+        && request.resource.data.name is string
+        && request.resource.data.phone is string
+        && request.resource.data.quantity is string
+        && request.resource.data.city is string
+        && request.resource.data.address is string
+        && request.resource.data.status == 'قيد المراجعة';
+      allow read: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+  }
+}
