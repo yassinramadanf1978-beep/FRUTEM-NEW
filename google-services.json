@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "613172723370",
+    "project_id": "frutem",
+    "storage_bucket": "frutem.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:613172723370:android:532a264de6b92f918ddad3",
+        "android_client_info": {
+          "package_name": "com.frutem.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBacMW9g9vTp2dS_TVnf6Jq911h-c026zU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
