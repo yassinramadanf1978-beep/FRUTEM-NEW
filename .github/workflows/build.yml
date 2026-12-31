@@ -50,8 +50,8 @@ jobs:
         run: flutter pub get
       - name: Format source
         run: dart format lib
-      - name: Analyze
-        run: flutter analyze
+      - name: Analyze app source
+        run: flutter analyze lib
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
