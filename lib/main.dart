@@ -111,7 +111,7 @@ class HomeContent extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: const Icon(Icons.whatsapp, color: Color(0xFF168A52), size: 32),
+        leading: const Icon(Icons.chat, color: Color(0xFF168A52), size: 32),
         title: const Text('تواصل معنا عبر واتساب', style: TextStyle(color: ink, fontWeight: FontWeight.bold)),
         subtitle: const Text('+966 59 307 6749', textDirection: TextDirection.ltr, textAlign: TextAlign.right),
         trailing: const Icon(Icons.open_in_new, color: forest),
